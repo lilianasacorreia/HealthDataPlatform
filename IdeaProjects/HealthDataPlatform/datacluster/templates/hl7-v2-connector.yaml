@@ -1,0 +1,48 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hl7-v2-connector
+  namespace: datacluster
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: hl7-v2-connector
+  template:
+    metadata:
+      labels:
+        app: hl7-v2-connector
+    spec:
+      containers:
+        - name: hl7-v2-connector
+          image: healthdataplatform-hl7v2-connector:1.0.0
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 2575
+          env:
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              value: redpanda:9092
+            - name: FHIR_TRANSACTION_INBOUND_TOPIC
+              value: inbound-fhir-transactions
+            - name: REQUEST_IN_V2_TOPIC
+              value: hl7v2-request-in-message
+            - name: TCP_LOCALHOST
+              value: "0.0.0.0"
+            - name: TCP_PORT
+              value: "2575"
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hl7-v2-connector
+  namespace: datacluster
+spec:
+  selector:
+    app: hl7-v2-connector
+  ports:
+    - name: mllp
+      port: 2575
+      targetPort: 2575
+      protocol: TCP
